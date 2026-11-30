@@ -13,7 +13,7 @@ Create a `.env` file in the project root (same level as `package.json`).
 
 ```env
 REACT_APP_SUPABASE_URL=your_project_url
-REACT_APP_SUPABASE_ANON_KEY=your_publishable_key
+REACT_APP_ANON_KEY=your_publishable_key
 ```
 
 ## 3. Install Supabase
@@ -41,9 +41,11 @@ src/
 import { createClient } from '@supabase/supabase-js'
 
 const supabaseUrl = process.env.REACT_APP_SUPABASE_URL
-const supabaseKey = process.env.REACT_APP_SUPABASE_ANON_KEY
+const supabaseKey = process.env.REACT_APP_ANON_KEY
 
-export const supabase = createClient(supabaseUrl, supabaseKey)
+const supabase = createClient(supabaseUrl, supabaseKey)
+
+export default supabase
 ```
 
 ## 5. Connect Supabase in Home.js
