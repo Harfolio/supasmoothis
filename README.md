@@ -1,92 +1,125 @@
-# Lesson 02 – Connecting to Database
 
-## 1. Create Supabase Project
 
-- [Supabase Dashboard](https://supabase.com/dashboard)
-- [Supabase Documentation](https://supabase.com/docs)
+# Lesson 03 – Fetching Data
 
-Create a project and get your **Project URL** and **Publishable Key** from the Connect / API settings.
+## 1. Create Table in Supabase
 
-## 2. Create Environment File
+- Open **Table Editor** in Supabase.
+- Create a table named `smoothies`.
+- Add the following columns:
+  - `title`
+  - `method`
+  - `rating`
+- Save the table and insert some sample records.
 
-Create a `.env` file in the project root (same level as `package.json`).
+## 2. Fetch Data in Home.js
 
-```env
-REACT_APP_SUPABASE_URL=your_project_url
-REACT_APP_ANON_KEY=your_publishable_key
-```
-
-## 3. Install Supabase
-https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
-
-```bash
-npm install @supabase/supabase-js
-```
-
-## 4. Create Supabase Client
-
-Create `config/supabaseClient.js` inside the `src` directory.
-
-```text
-src/
-├── config/
-│   └── supabaseClient.js
-├── App.js
-└── index.js
-```
-
-**supabaseClient.js**
-
-```javascript
-import { createClient } from '@supabase/supabase-js'
-
-const supabaseUrl = process.env.REACT_APP_SUPABASE_URL
-const supabaseKey = process.env.REACT_APP_ANON_KEY
-
-const supabase = createClient(supabaseUrl, supabaseKey)
-
-export default supabase
-```
-
-## 5. Connect Supabase in Home.js
-
-Open `src/pages/Home.js` and import the Supabase client:
+Import `useState` and `useEffect`:
 
 ```jsx
+import { useEffect, useState } from 'react'
 import supabase from '../config/supabaseClient'
 ```
 
-Inside the `Home` component, add:
+Create state variables:
 
 ```jsx
-console.log(supabase)
+const [fetchError, setFetchError] = useState(null)
+const [smoothies, setSmoothies] = useState(null)
 ```
 
-This checks whether the Supabase client is connected and available.
+Use `useEffect` to fetch data when the component loads:
 
 ```jsx
-const Home = () => {
-  console.log(supabase)
+useEffect(() => {
+  const fetchSmoothies = async () => {
+    const { data, error } = await supabase
+      .from('smoothies')
+      .select()
 
+    if (error) {
+      setFetchError('Could not fetch the smoothies')
+      setSmoothies(null)
+      console.log(error)
+    }
+
+    if (data) {
+      setSmoothies(data)
+      setFetchError(null)
+    }
+  }
+
+  fetchSmoothies()
+}, [])
+```
+
+Display the fetched records:
+
+```jsx
+{fetchError && <p>{fetchError}</p>}
+
+{smoothies && (
+  <div className="smoothies">
+    {smoothies.map(smoothie => (
+      <p key={smoothie.id}>{smoothie.title}</p>
+    ))}
+  </div>
+)}
+```
+
+## 3. Create SmoothieCard Component
+
+Create a `components` folder inside `src`.
+
+Create `src/components/SmoothieCard.js`:
+
+```jsx
+const SmoothieCard = ({ smoothie }) => {
   return (
-    <div className="page home">
-      <h2>Home</h2>
+    <div className="smoothie-card">
+      <h3>{smoothie.title}</h3>
+      <p>{smoothie.method}</p>
+      <div className="rating">
+        {smoothie.rating}
+      </div>
     </div>
   )
 }
+
+export default SmoothieCard
 ```
 
-Check the browser console to see the Supabase client object.
+## 4. Use SmoothieCard in Home.js
 
-## 6. Restart Development Server
+Import the component:
 
-```bash
-Ctrl + C
-npm start
+```jsx
+import SmoothieCard from '../components/SmoothieCard'
 ```
 
-## Important
-- Add `.env` to `.gitignore`.
-- Never push `.env` to GitHub.
-- Never expose the service role / secret key in frontend code.
+Replace the previous list rendering with:
+
+```jsx
+{smoothies && (
+  <div className="smoothies">
+    <div className="smoothie-grid">
+      {smoothies.map(smoothie => (
+        <SmoothieCard
+          key={smoothie.id}
+          smoothie={smoothie}
+        />
+      ))}
+    </div>
+  </div>
+)}
+```
+
+## 5. Add CSS
+
+Add the required styles for:
+
+- `.smoothies`
+- `.smoothie-grid`
+- `.smoothie-card`
+- `.rating`
 
