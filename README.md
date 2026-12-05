@@ -1,104 +1,123 @@
-# Lesson 04 – Adding New Records
+# Lesson 05 – Fetching Single Records
 
-## 1. Set Up the Create Page
-
-- Open the existing `src/pages/Create.js`.
-- Import the required hooks and modules:
+## 1. Add Edit Link to SmoothieCard
 
 ```jsx
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import supabase from '../config/supabaseClient'
+import { Link } from "react-router-dom"
 ```
 
-- Use `useNavigate()` to redirect after successfully adding a record.
+```jsx
+<div className="buttons">
+  <Link to={'/' + smoothie.id}>
+    <i className="material-icons">edit</i>
+  </Link>
+</div>
+```
 
-## 2. Create Form State
+- `Link` enables navigation without reloading the page.
+- Each smoothie gets its own edit URL using its unique database ID.
+- Example URL: `/3` – opens the record with ID `3`.
 
-Create state variables to store the form inputs and validation errors:
+## 2. Imports and Setup in Update.js
+
+```jsx
+import { useNavigate, useParams } from "react-router-dom"
+import { useEffect, useState } from "react"
+import supabase from "../config/supabaseClient"
+```
+
+```jsx
+const { id } = useParams()
+const navigate = useNavigate()
+```
+
+- `useParams()` – extracts dynamic route parameters from the URL.
+- `useNavigate()` – provides programmatic navigation.
+- `id` identifies which smoothie needs to be fetched.
+
+## 3. Form State
 
 ```jsx
 const [title, setTitle] = useState('')
 const [method, setMethod] = useState('')
 const [rating, setRating] = useState('')
-const [formError, setFormError] = useState(null)
 ```
 
-## 3. Build the Form
+- Initially empty; populated after fetching the record.
+- These states control the form inputs.
 
-- Add input fields for `title`, `method`, and `rating`.
-- Use a textarea for the method.
-- Connect each field to its state using `value` and `onChange`.
-- Add a submit button to create the smoothie.
-  
-```jsx
-<form onSubmit={handleSubmit}>
-  {/* Form inputs */}
-
-  <button>Add New Smoothie</button>
-  {formError && <p className="error">{formError}</p>}
-</form>
-```
-
-## 4. Handle Form Submission
-
-Create an asynchronous `handleSubmit` function.
-
-- Use `e.preventDefault()` to prevent the page from reloading.
-- Validate that all fields are filled.
-- Display an error if any field is missing.
-- Insert the new record into the Supabase `smoothies` table:
+## 4. Fetch a Single Record
 
 ```jsx
-const handleSubmit = async (e) => {
-  e.preventDefault()
+useEffect(() => {
+  const fetchSmoothie = async () => {
+    const { data, error } = await supabase
+      .from('smoothies')
+      .select()
+      .eq('id', id)
+      .single()
 
-  if (!title || !method || !rating) {
-    setFormError('Please fill in all the fields')
-    return
+    if (error) {
+      navigate('/', { replace: true })
+    }
+
+    if (data) {
+      setTitle(data.title)
+      setMethod(data.method)
+      setRating(data.rating)
+      console.log(data)
+    }
   }
 
-  const { data, error } = await supabase
-    .from('smoothies')
-    .insert([{ title, method, rating }])
-    .select()
-}
+  fetchSmoothie()
+}, [id, navigate])
 ```
 
-## 5. Handle the Response
+**Supabase query breakdown:**
 
-- If an error occurs, log it and display an error message.
-- If data is returned:
-  - Clear the form error.
-  - Log the inserted record.
-  - Navigate back to the home page using `navigate('/')`.
-```jsx
-  if (error) {
-    console.log(error)
-    setFormError('Please fill in all the fields correctly')
-  }
+- `.eq('id', id)` – filters records where the ID matches.
+- `.single()` – expects one matching record and returns an object instead of an array.
+- `[id, navigate]` – reruns the effect if either dependency changes.
+- If fetching fails, redirects to the home page.
+- If successful, stores the returned values in React state.
 
-  if (data) {
-    console.log(data)
-    setFormError(null)
-    navigate('/')
-  }
-```
-
-## 6. Display Form Errors
-
-Conditionally render the error message:
+## 5. Pre-populate the Form
 
 ```jsx
-{formError && <p className="error">{formError}</p>}
+<input
+  type="text"
+  id="title"
+  value={title}
+  onChange={(e) => setTitle(e.target.value)}
+/>
+
+<textarea
+  id="method"
+  value={method}
+  onChange={(e) => setMethod(e.target.value)}
+/>
+
+<input
+  type="number"
+  id="rating"
+  value={rating}
+  onChange={(e) => setRating(e.target.value)}
+/>
+
+<button>Update Smoothie Recipe</button>
 ```
 
-## 7. Style the Form
+- Controlled inputs use React state as their source of truth.
+- Fetched values automatically appear in the form.
+- `onChange` allows the user to modify those values.
+- The submit button is present, but the database update logic is not implemented yet.
+
+## 6. Add CSS
+
 Add the required styles for:
 
-- `.create`
 - `form`
-- `input`
-- `textarea`
-- `button`
-- `.error`
+- `form input, form textarea`
+- `form button`
+- `.smoothie-card .buttons` 
+- `.smoothie-card i`
