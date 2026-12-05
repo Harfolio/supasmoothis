@@ -1,125 +1,104 @@
+# Lesson 04 – Adding New Records
 
+## 1. Set Up the Create Page
 
-# Lesson 03 – Fetching Data
-
-## 1. Create Table in Supabase
-
-- Open **Table Editor** in Supabase.
-- Create a table named `smoothies`.
-- Add the following columns:
-  - `title`
-  - `method`
-  - `rating`
-- Save the table and insert some sample records.
-
-## 2. Fetch Data in Home.js
-
-Import `useState` and `useEffect`:
+- Open the existing `src/pages/Create.js`.
+- Import the required hooks and modules:
 
 ```jsx
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import supabase from '../config/supabaseClient'
 ```
 
-Create state variables:
+- Use `useNavigate()` to redirect after successfully adding a record.
+
+## 2. Create Form State
+
+Create state variables to store the form inputs and validation errors:
 
 ```jsx
-const [fetchError, setFetchError] = useState(null)
-const [smoothies, setSmoothies] = useState(null)
+const [title, setTitle] = useState('')
+const [method, setMethod] = useState('')
+const [rating, setRating] = useState('')
+const [formError, setFormError] = useState(null)
 ```
 
-Use `useEffect` to fetch data when the component loads:
+## 3. Build the Form
+
+- Add input fields for `title`, `method`, and `rating`.
+- Use a textarea for the method.
+- Connect each field to its state using `value` and `onChange`.
+- Add a submit button to create the smoothie.
+  
+```jsx
+<form onSubmit={handleSubmit}>
+  {/* Form inputs */}
+
+  <button>Add New Smoothie</button>
+  {formError && <p className="error">{formError}</p>}
+</form>
+```
+
+## 4. Handle Form Submission
+
+Create an asynchronous `handleSubmit` function.
+
+- Use `e.preventDefault()` to prevent the page from reloading.
+- Validate that all fields are filled.
+- Display an error if any field is missing.
+- Insert the new record into the Supabase `smoothies` table:
 
 ```jsx
-useEffect(() => {
-  const fetchSmoothies = async () => {
-    const { data, error } = await supabase
-      .from('smoothies')
-      .select()
+const handleSubmit = async (e) => {
+  e.preventDefault()
 
-    if (error) {
-      setFetchError('Could not fetch the smoothies')
-      setSmoothies(null)
-      console.log(error)
-    }
-
-    if (data) {
-      setSmoothies(data)
-      setFetchError(null)
-    }
+  if (!title || !method || !rating) {
+    setFormError('Please fill in all the fields')
+    return
   }
 
-  fetchSmoothies()
-}, [])
-```
-
-Display the fetched records:
-
-```jsx
-{fetchError && <p>{fetchError}</p>}
-
-{smoothies && (
-  <div className="smoothies">
-    {smoothies.map(smoothie => (
-      <p key={smoothie.id}>{smoothie.title}</p>
-    ))}
-  </div>
-)}
-```
-
-## 3. Create SmoothieCard Component
-
-Create a `components` folder inside `src`.
-
-Create `src/components/SmoothieCard.js`:
-
-```jsx
-const SmoothieCard = ({ smoothie }) => {
-  return (
-    <div className="smoothie-card">
-      <h3>{smoothie.title}</h3>
-      <p>{smoothie.method}</p>
-      <div className="rating">
-        {smoothie.rating}
-      </div>
-    </div>
-  )
+  const { data, error } = await supabase
+    .from('smoothies')
+    .insert([{ title, method, rating }])
+    .select()
 }
-
-export default SmoothieCard
 ```
 
-## 4. Use SmoothieCard in Home.js
+## 5. Handle the Response
 
-Import the component:
+- If an error occurs, log it and display an error message.
+- If data is returned:
+  - Clear the form error.
+  - Log the inserted record.
+  - Navigate back to the home page using `navigate('/')`.
+```jsx
+  if (error) {
+    console.log(error)
+    setFormError('Please fill in all the fields correctly')
+  }
+
+  if (data) {
+    console.log(data)
+    setFormError(null)
+    navigate('/')
+  }
+```
+
+## 6. Display Form Errors
+
+Conditionally render the error message:
 
 ```jsx
-import SmoothieCard from '../components/SmoothieCard'
+{formError && <p className="error">{formError}</p>}
 ```
 
-Replace the previous list rendering with:
-
-```jsx
-{smoothies && (
-  <div className="smoothies">
-    <div className="smoothie-grid">
-      {smoothies.map(smoothie => (
-        <SmoothieCard
-          key={smoothie.id}
-          smoothie={smoothie}
-        />
-      ))}
-    </div>
-  </div>
-)}
-```
-
-## 5. Add CSS
-
+## 7. Style the Form
 Add the required styles for:
 
-- `.smoothies`
-- `.smoothie-grid`
-- `.smoothie-card`
-- `.rating`
-
+- `.create`
+- `form`
+- `input`
+- `textarea`
+- `button`
+- `.error`

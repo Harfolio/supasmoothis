@@ -1,4 +1,3 @@
-
 import supabase from '../config/supabaseClient'
 import { useEffect, useState } from 'react'
 
