@@ -1,83 +1,53 @@
-# Lesson 06 – Updating Records
+# Lesson 07 – Deleting Records
 
-## 1. Add Form Error State
+## 1. Import Supabase Client
 
 ```jsx
-const [formError, setFormError] = useState(null)
+import supabase from "../config/supabaseClient"
 ```
 
-- Stores an error message when form validation or the database update fails.
-- Initially set to `null` because there are no errors.
+- Imports the configured Supabase client to interact with the database.
 
-## 2. Handle Form Submission
-
-```jsx
-const handleSubmit = (e) => {
-    e.preventDefault()
-
-    if (!title || !method || !rating) {
-        setFormError('Please fill in all the fields correctly')
-        return
-    }
-}
-```
-
-- `e.preventDefault()` prevents the browser from refreshing the page.
-- Checks whether all three fields have values.
-- `return` stops execution if validation fails.
-
-## 3. Connect the Handler to the Form
+## 2. Create Delete Handler
 
 ```jsx
-<form onSubmit={handleSubmit}>
-```
+const handleDelete = async () => {
 
-- Calls `handleSubmit` whenever the form is submitted.
-
-## 4. Display Form Errors
-
-```jsx
-{formError && <p className="error">{formError}</p>}
-```
-
-- Uses conditional rendering to display the error only when `formError` contains a message.
-
-## 5. Update the Record in Supabase
-
-Replace the earlier `handleSubmit` with the asynchronous version:
-
-```jsx
-const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    if (!title || !method || !rating) {
-        setFormError('Please fill in all the fields correctly')
-        return
-    }
-
-    const { data, error } = await supabase
+    const [ data, error ] = await supabase
         .from('smoothies')
-        .update({ title, method, rating })
-        .eq('id', id)
+        .delete()
+        .eq('id', smoothie.id)
         .select()
 
     if (error) {
-        setFormError('Please fill in all the fields correctly')
+        console.log(error)
     }
 
     if (data) {
-        setFormError(null)
-        navigate('/')
+        console.log(data)
     }
 }
 ```
 
-**Supabase query breakdown:**
+- `async` allows the function to wait for the database operation.
+- `.delete()` – deletes the matching record.
+- `.eq('id', smoothie.id)` – targets the smoothie using its unique ID.
+- `.select()` – returns the deleted record.
+- Logs the error if deletion fails or the returned data if successful.
 
-- `.from('smoothies')` – selects the `smoothies` table.
-- `.update({ title, method, rating })` – updates the specified columns.
-- `.eq('id', id)` – targets the record matching the current URL ID.
-- `.select()` – returns the updated record.
+## 3. Add Delete Button
 
-- If an error occurs, displays an error message.
-- If the update succeeds, clears the error and redirects to the home page using `navigate('/')`.
+```jsx
+<i className="material-icons" onClick={handleDelete}>delete</i>
+```
+
+- Adds a delete icon to each smoothie card.
+- `onClick={handleDelete}` calls the delete handler when clicked.
+- Passes the current smoothie ID through `smoothie.id` inside the handler.
+
+## 4. Current Limitation
+
+- The record is successfully deleted from the Supabase database.
+- However, the deleted smoothie card remains visible in the UI because the page doesn't automatically re-render.
+- The current implementation only logs the returned data.
+- Updating the UI after deletion will be covered in the next lesson.
